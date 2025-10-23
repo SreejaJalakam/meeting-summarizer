@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meeting Summarizer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        h1, h2 {
+            color: #333;
+        }
+        input[type="file"] {
+            margin-bottom: 10px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #results div {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            white-space: pre-wrap;
+        }
+        #loading {
+            display: none;
+            color: #007bff;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Meeting Summarizer</h1>
+        <input type="file" id="audioFile" accept="audio/*">
+        <button onclick="uploadAudio()">Upload and Summarize</button>
+        <p id="loading">Processing audio, please wait...</p>
+        <div id="results">
+            <h2>Transcript:</h2>
+            <div id="transcript"></div>
+            <h2>Summary:</h2>
+            <div id="summary"></div>
+            <h2>Action Items:</h2>
+            <div id="actionItems"></div>
+        </div>
+    </div>
+
+    <script>
+        async function uploadAudio() {
+            const audioFile = document.getElementById('audioFile').files[0];
+            const loadingElement = document.getElementById('loading');
+            const transcriptElement = document.getElementById('transcript');
+            const summaryElement = document.getElementById('summary');
+            const actionItemsElement = document.getElementById('actionItems');
+
+            if (!audioFile) {
+                alert("Please select an audio file.");
+                return;
+            }
+
+            loadingElement.style.display = 'block';
+            transcriptElement.innerText = '';
+            summaryElement.innerText = '';
+            actionItemsElement.innerText = '';
+
+            const formData = new FormData();
+            formData.append('audio', audioFile);
+
+            try {
+                const response = await fetch('/upload-audio', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    transcriptElement.innerText = data.transcript;
+                    summaryElement.innerText = data.summary;
+                    if (data.action_items && data.action_items.length > 0) {
+                        actionItemsElement.innerHTML = data.action_items.map(item => `<li>${item}</li>`).join('');
+                    } else {
+                        actionItemsElement.innerText = "No action items extracted.";
+                    }
+                } else {
+                    alert("Error: " + data.error);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert("An error occurred while uploading the audio.");
+            } finally {
+                loadingElement.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
